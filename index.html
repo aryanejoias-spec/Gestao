@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#7a3e5c">
+<meta name="theme-color" content="#5c2230">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Minhas Jóias</title>
 <style>
-:root{--p:#7a3e5c;--p2:#a85d83;--bg:#f7f2f5;--card:#fff;--tx:#2b2230;--mut:#7d7384;--ok:#2e8b57;--bad:#c0392b;--warn:#d98a00;--bd:#e7dde3}
+:root{--p:#5c2230;--p2:#8a3b4b;--bg:#f1c5b8;--card:#fff7f3;--tx:#3a1a22;--mut:#75505a;--ok:#2f6f4e;--bad:#a8323f;--warn:#a86a12;--bd:#dcab9c;--rose:#f3d3c8;--gold:#c9a66b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:84px}
-header{background:var(--p);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-#nuvem{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:99px;padding:6px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+header{background:var(--p);color:#f6d6cc;border-bottom:3px solid var(--gold);letter-spacing:.4px;padding:14px 16px;position:sticky;top:0;z-index:5;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#nuvem{background:rgba(246,214,204,.16);color:#f6d6cc;border:1px solid rgba(201,166,107,.6);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:600;white-space:nowrap}
 main{padding:12px;max-width:720px;margin:0 auto}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bd);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fffaf7;border-top:1px solid var(--bd);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;padding:10px 2px 8px;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:20px}
 nav button.on{color:var(--p);font-weight:700}
@@ -25,25 +25,26 @@ nav button.on{color:var(--p);font-weight:700}
 .kpi b{font-size:18px}
 .row{display:flex;gap:10px;align-items:center}
 .row .grow{flex:1;min-width:0}
-.thumb{width:54px;height:54px;border-radius:10px;object-fit:cover;background:#efe5ea;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
-h2{font-size:16px;margin:14px 2px 8px}
+.thumb{width:54px;height:54px;border-radius:10px;object-fit:cover;background:var(--rose);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+h2{font-size:16px;margin:14px 2px 8px;color:var(--p)}
 h3{margin:0 0 10px}
 .mut{color:var(--mut);font-size:13px}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#f0e4eb;color:var(--p)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--rose);color:var(--p)}
 .tag.bad{background:#fbe3e0;color:var(--bad)}.tag.ok{background:#dff3e7;color:var(--ok)}
 button.btn,.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;cursor:pointer}
-.btn.sec{background:#efe5ea;color:var(--p)}
+.btn.sec{background:var(--rose);color:var(--p)}
 .btn.red{background:#fbe3e0;color:var(--bad)}
 .btn.sm{padding:7px 10px;font-size:13px}
 .btn.full{width:100%}
 .fab{position:fixed;right:16px;bottom:84px;width:56px;height:56px;border-radius:50%;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:7;padding:0}
+button.btn.fab{background:var(--gold);color:var(--p)}
 input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;font-size:16px;background:#fff;margin-bottom:10px;font-family:inherit}
 label{font-size:12px;color:var(--mut);display:block;margin:0 0 3px 2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #modalbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;align-items:flex-end;justify-content:center}
 #modalbg.on{display:flex}
-#modal{background:#fff;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#modal{background:#fff7f3;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .empty{text-align:center;color:var(--mut);padding:30px 10px}
 .total{font-size:20px;font-weight:700;text-align:center;margin:6px 0 12px}
 a.btn{text-decoration:none;display:inline-block}
@@ -76,11 +77,11 @@ function zap(tel,msg){var t=String(tel||'').replace(/\D/g,'');if(t.length<=11)t=
 
 /* ---------- Navegação ---------- */
 var tab='resumo',busca='';
-var TABS=[['resumo','📊','Resumo'],['estoque','💍','Estoque'],['vendas','🛍️','Vendas'],['fiado','💰','Fiado'],['clientes','👤','Clientes']];
+var TABS=[['resumo','📊','Resumo'],['estoque','💍','Estoque'],['vendas','🛍️','Vendas'],['fiado','💰','Finanças'],['clientes','👤','Clientes']];
 function go(t){tab=t;busca='';render();window.scrollTo(0,0)}
 function render(){
   document.getElementById('nav').innerHTML=TABS.map(function(t){return '<button class="'+(t[0]===tab?'on':'')+'" onclick="go(\''+t[0]+'\')"><span>'+t[1]+'</span>'+t[2]+'</button>'}).join('');
-  var titulos={resumo:'Resumo do mês',estoque:'Estoque',vendas:'Vendas',fiado:'A receber',clientes:'Clientes'};
+  var titulos={resumo:'Resumo do mês',estoque:'Estoque',vendas:'Vendas',fiado:'Finanças',clientes:'Clientes'};
   document.getElementById('titulo').textContent='💎 '+titulos[tab];
   document.getElementById('app').innerHTML=VIEWS[tab]();
   if(tab==='estoque')listaEstoque();
@@ -217,8 +218,8 @@ function formVenda(){
    '<div><label>Preço unit. (R$)</label><input name="preco" inputmode="decimal" oninput="vendaCalc()"></div></div>'+
    '<div class="two"><div><label>Desconto (R$)</label><input name="desc" inputmode="decimal" value="0" oninput="vendaCalc()"></div>'+
    '<div><label>Data</label><input name="data" type="date" value="'+hoje()+'"></div></div>'+
-   '<label>Forma de pagamento</label><select name="forma" onchange="vendaCalc()"><option>Pix</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Fiado / Parcelado</option></select>'+
-   '<div id="parc" style="display:none"><div class="two"><div><label>Nº de parcelas</label><input name="np" type="number" inputmode="numeric" min="1" max="24" value="1" oninput="vendaCalc()"></div>'+
+   '<label>Pagamento</label><select name="forma" onchange="vendaCalc()"><option>À vista · Pix</option><option>Parcelado (até 3x) · Pix</option></select>'+
+   '<div id="parc" style="display:none"><div class="two"><div><label>Parcelas (até 3x)</label><select name="np" onchange="vendaCalc()"><option value="2">2x</option><option value="3">3x</option></select></div>'+
    '<div><label>1º vencimento</label><input name="venc" type="date" value="'+addMeses(hoje(),1)+'"></div></div><div class="mut" id="parcinfo" style="margin-bottom:10px"></div></div>'+
    '<div class="total" id="tot"></div>'+
    '<button class="btn full">Registrar venda</button><button type="button" class="btn sec full" style="margin-top:10px" onclick="fechar()">Cancelar</button></form>');
@@ -232,7 +233,7 @@ function vendaCalc(troca){
   if(p&&q>p.qtd){q=p.qtd;f.qtd.value=q}
   var tot=Math.max(0,num(f.preco.value)*q-num(f.desc.value));
   document.getElementById('tot').textContent='Total: '+brl(tot);
-  var fiado=f.forma.value.indexOf('Fiado')===0;
+  var fiado=f.forma.value.indexOf('Parcelado')===0;
   document.getElementById('parc').style.display=fiado?'block':'none';
   if(fiado){var n=Math.max(1,parseInt(f.np.value)||1);document.getElementById('parcinfo').textContent=n+'x de '+brl(tot/n)}
 }
@@ -245,8 +246,8 @@ function salvarVenda(e){
   var total=Math.max(0,Math.round((unit*q-desc)*100)/100);
   var forma=f.forma.value,data=f.data.value||hoje();
   var v={id:uid(),data:data,produtoId:p.id,nome:p.nome,custo:p.custo,qtd:q,preco:unit,desconto:desc,total:total,clienteId:f.cli.value||'',forma:forma,parcelas:[]};
-  if(forma.indexOf('Fiado')===0){
-    var n=Math.max(1,Math.min(24,parseInt(f.np.value)||1));
+  if(forma.indexOf('Parcelado')===0){
+    var n=Math.max(1,Math.min(3,parseInt(f.np.value)||1));
     var base=Math.floor(total/n*100)/100,soma=0;
     for(var i=0;i<n;i++){
       var val=i===n-1?Math.round((total-soma)*100)/100:base;soma+=val;
@@ -494,6 +495,41 @@ window.addEventListener('load',function(){
   if(!GD.on||GOOGLE_CLIENT_ID.indexOf('COLE_AQUI')===0)return;
   var n=0;(function t(){if(gIniciar()){gUltTent=Date.now();gClient.requestAccessToken({prompt:'none'})}else if(n++<20)setTimeout(t,500)})();
 });
+
+/* ---------- Finanças e avisos de cobrança ---------- */
+function addDias(s,n){var p=s.split('-').map(Number);var d=new Date(p[0],p[1]-1,p[2]+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function msgCobranca(x){
+  var c=cliente(x.v.clienteId),nome=c?c.nome.split(' ')[0]:'';
+  var venc=x.p.venc<hoje();
+  return 'Olá'+(nome?', '+nome:'')+'! Tudo bem? Passando para lembrar da parcela '+(x.i+1)+'/'+x.v.parcelas.length+' da sua compra, no valor de '+brl(x.p.valor)+', com vencimento em '+fmtData(x.p.venc)+'. Qualquer dúvida, estou à disposição. Obrigada! 💎';
+}
+function cardCobranca(x){
+  var c=cliente(x.v.clienteId),hj=hoje(),atr=x.p.venc<hj;
+  return '<div class="card"><div class="row"><div class="grow"><b>'+esc(c?c.nome:'Sem cliente')+'</b><div class="mut">'+esc(x.v.nome)+' · parcela '+(x.i+1)+'/'+x.v.parcelas.length+'</div>'+
+   '<div class="'+(atr?'bad':x.p.venc===hj?'warn':'mut')+'">'+(atr?'Venceu em ':x.p.venc===hj?'Vence hoje · ':'Vence em ')+fmtData(x.p.venc)+'</div></div><b>'+brl(x.p.valor)+'</b></div>'+
+   '<div class="row" style="margin-top:8px"><button class="btn sm grow" onclick="receber(\''+x.v.id+'\','+x.i+')">✓ Recebido</button>'+
+   (c&&c.whats?'<a class="btn sec sm grow" style="text-align:center" target="_blank" href="'+zap(c.whats,msgCobranca(x))+'">Cobrar no WhatsApp</a>':'<span class="mut grow" style="text-align:center">sem WhatsApp</span>')+'</div></div>';
+}
+VIEWS.fiado=function(){
+  var l=parcelasPendentes(),hj=hoje(),tot=0,atr=0,totAtr=0;
+  l.forEach(function(x){tot+=x.p.valor;if(x.p.venc<hj){atr++;totAtr+=x.p.valor}});
+  if(!l.length)return '<div class="empty">🎉 Nenhuma parcela a receber.</div>';
+  return '<div class="grid"><div class="kpi"><small>Total a receber</small><b>'+brl(tot)+'</b></div>'+
+   '<div class="kpi"><small>Vencidas</small><b class="'+(atr?'bad':'')+'">'+brl(totAtr)+'</b>'+(atr?'<small class="bad">'+atr+' parcela(s)</small>':'')+'</div></div>'+
+   '<h2>Parcelas a receber</h2>'+l.map(cardCobranca).join('');
+};
+function avisosHtml(){
+  var hj=hoje(),lim=hj;
+  var l=parcelasPendentes().filter(function(x){return x.p.venc<=lim});
+  if(!l.length)return '';
+  var atr=l.filter(function(x){return x.p.venc<hj}).length;
+  return '<div class="card" style="border:2px solid '+(atr?'var(--bad)':'var(--warn)')+'"><b>🔔 Avisos de cobrança</b>'+
+   '<div class="mut" style="margin:4px 0 8px">'+(atr?atr+' vencida(s) · ':'')+(l.length-atr)+' vencendo hoje</div>'+
+   l.slice(0,3).map(function(x){var c=cliente(x.v.clienteId);return '<div class="row" style="justify-content:space-between;padding:4px 0"><span>'+esc(c?c.nome:'Sem cliente')+' · '+fmtData(x.p.venc)+'</span><b>'+brl(x.p.valor)+'</b></div>'}).join('')+
+   '<button class="btn full" style="margin-top:8px" onclick="go(\'fiado\')">Ver e cobrar'+(l.length>3?' ('+l.length+')':'')+'</button></div>';
+}
+var _resumoOrig=VIEWS.resumo;
+VIEWS.resumo=function(){return avisosHtml()+_resumoOrig()};
 
 gUI();
 render();
