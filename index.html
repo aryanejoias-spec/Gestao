@@ -124,7 +124,7 @@ VIEWS.resumo=function(){
    '<div class="kpi"><small>Estoque (a custo)</small><b>'+brl(valorEstoque)+'</b></div></div>';
   h+='<h2>Mais vendidas no mês</h2><div class="card">'+(topArr.length?topArr.map(function(t){return '<div class="row" style="justify-content:space-between;padding:4px 0"><span>'+esc(t[0])+'</span><b>'+t[1]+'</b></div>'}).join(''):'<div class="mut">Nenhuma venda este mês ainda.</div>')+'</div>';
   if(baixo.length)h+='<h2>Estoque baixo</h2><div class="card">'+baixo.map(function(p){return '<div class="row" style="justify-content:space-between;padding:4px 0"><span>'+esc(p.nome)+'</span><span class="tag '+(p.qtd===0?'bad':'')+'">'+p.qtd+' un</span></div>'}).join('')+'</div>';
-  if(niver.length)h+='<h2>🎂 Aniversariantes do mês</h2><div class="card">'+niver.map(function(c){return '<div class="row" style="justify-content:space-between;padding:4px 0"><span>'+esc(c.nome)+'</span><span class="mut">dia '+c.aniv.slice(8,10)+'</span></div>'}).join('')+'</div>';
+  if(niver.length)h+=niverHtml(niver);
   h+='<h2>Backup</h2><div class="card"><div class="mut" style="margin-bottom:10px">Seus dados ficam só neste aparelho. Faça backup de vez em quando e guarde no Google Drive.</div>'+
    '<button class="btn full" onclick="exportarJSON()">⬇️ Baixar backup completo</button>'+
    '<div class="two" style="margin-top:10px"><button class="btn sec" onclick="exportarCSV(\'vendas\')">Excel: vendas</button><button class="btn sec" onclick="exportarCSV(\'estoque\')">Excel: estoque</button></div>'+
@@ -528,8 +528,32 @@ function avisosHtml(){
    l.slice(0,3).map(function(x){var c=cliente(x.v.clienteId);return '<div class="row" style="justify-content:space-between;padding:4px 0"><span>'+esc(c?c.nome:'Sem cliente')+' · '+fmtData(x.p.venc)+'</span><b>'+brl(x.p.valor)+'</b></div>'}).join('')+
    '<button class="btn full" style="margin-top:8px" onclick="go(\'fiado\')">Ver e cobrar'+(l.length>3?' ('+l.length+')':'')+'</button></div>';
 }
+/* ---------- Aniversários ---------- */
+function msgNiver(c){
+  var n=c.nome.split(' ')[0];
+  return 'Olá, '+n+'! 🎉 Feliz aniversário! Que o seu dia seja lindo e cheio de alegrias! Passei para te desejar tudo de bom e aproveitar para contar que separei algumas peças novas que combinam muito com você. Quer que eu te mostre? 💎✨';
+}
+function btnNiver(c){
+  return c.whats?'<a class="btn sm" target="_blank" href="'+zap(c.whats,msgNiver(c))+'">Parabenizar</a>':'<span class="mut">sem WhatsApp</span>';
+}
+function niverHtml(l){
+  var dia=hoje().slice(8,10);
+  l=l.slice().sort(function(a,b){return a.aniv.slice(8,10)<b.aniv.slice(8,10)?-1:1});
+  return '<h2>🎂 Aniversariantes do mês</h2>'+l.map(function(c){
+    var d=c.aniv.slice(8,10),eh=d===dia;
+    return '<div class="card"><div class="row"><div class="grow"><b>'+esc(c.nome)+'</b><div class="'+(eh?'warn':'mut')+'">'+(eh?'🎉 Faz aniversário hoje!':'dia '+d)+'</div></div>'+btnNiver(c)+'</div></div>';
+  }).join('');
+}
+function niverHojeHtml(){
+  var md=hoje().slice(5);
+  var l=S.clientes.filter(function(c){return c.aniv&&c.aniv.slice(5)===md});
+  if(!l.length)return '';
+  return '<div class="card" style="border:2px solid var(--gold)"><b>🎂 Aniversário hoje</b>'+l.map(function(c){
+    return '<div class="row" style="padding:6px 0"><div class="grow">'+esc(c.nome)+'</div>'+btnNiver(c)+'</div>';
+  }).join('')+'</div>';
+}
 var _resumoOrig=VIEWS.resumo;
-VIEWS.resumo=function(){return avisosHtml()+_resumoOrig()};
+VIEWS.resumo=function(){return avisosHtml()+niverHojeHtml()+_resumoOrig()};
 
 gUI();
 render();
