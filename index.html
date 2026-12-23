@@ -63,6 +63,15 @@ var S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 if(!S)S={produtos:[],clientes:[],vendas:[]};
 S.produtos=S.produtos||[];S.clientes=S.clientes||[];S.vendas=S.vendas||[];
+var FAIXAS_PADRAO=[{ate:1500,pct:20},{ate:3000,pct:30},{ate:5000,pct:35},{ate:null,pct:40}];
+function comis(){
+  var c=S.comissao||(S.comissao={});
+  if(!c.faixas||!c.faixas.length)c.faixas=JSON.parse(JSON.stringify(FAIXAS_PADRAO));
+  c.historico=c.historico||[];c.inicio=c.inicio||'';
+  return c;
+}
+/* peças antigas (sem o campo) continuam controlando quantidade */
+function controla(p){return p.controla!==false}
 function salvar(){S._t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Sem espaço para salvar. Faça um backup e use fotos menores.')}if(typeof gAgendar==='function')gAgendar()}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -111,9 +120,9 @@ VIEWS.resumo=function(){
   var aRec=0,venc=0,hj=hoje();
   pend.forEach(function(x){aRec+=x.p.valor;if(x.p.venc<hj)venc++});
   var valorEstoque=0,pecas=0;
-  S.produtos.forEach(function(p){valorEstoque+=p.custo*p.qtd;pecas+=p.qtd});
+  S.produtos.filter(controla).forEach(function(p){valorEstoque+=p.custo*p.qtd;pecas+=p.qtd});
   var topArr=Object.keys(top).map(function(k){return[k,top[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,5);
-  var baixo=S.produtos.filter(function(p){return p.qtd<=1});
+  var baixo=S.produtos.filter(function(p){return controla(p)&&p.qtd<=1});
   var m=hoje().slice(5,7);
   var niver=S.clientes.filter(function(c){return c.aniv&&c.aniv.slice(5,7)===m});
   var h='<div class="grid">'+
@@ -149,7 +158,7 @@ function listaEstoque(){
      (p.foto?'<img class="thumb" src="'+p.foto+'">':'<div class="thumb">💍</div>')+
      '<div class="grow"><b>'+esc(p.nome)+'</b><div class="mut">'+esc([p.codigo,p.categoria,p.material].filter(Boolean).join(' · '))+'</div>'+
      '<div class="mut">Custo '+brl(p.custo)+' · <b style="color:var(--tx)">'+brl(p.preco)+'</b></div></div>'+
-     '<span class="tag '+(p.qtd===0?'bad':'')+'">'+p.qtd+' un</span></div>';
+     (controla(p)?'<span class="tag '+(p.qtd===0?'bad':'')+'">'+p.qtd+' un</span>':'')+'</div>';
   }).join('');
 }
 var fotoTmp=null;
@@ -164,8 +173,9 @@ function formProd(id){
    '<input type="file" id="fotoCam" accept="image/*" capture="environment" style="display:none" onchange="lerFoto(this)">'+
    '<input type="file" id="fotoGal" accept="image/*" style="display:none" onchange="lerFoto(this)"></div>'+
    '<label>Nome da peça *</label><input name="nome" required value="'+esc(p.nome)+'">'+
-   '<div class="two"><div><label>Código</label><input name="codigo" value="'+esc(p.codigo)+'"></div>'+
-   '<div><label>Quantidade</label><input name="qtd" type="number" inputmode="numeric" min="0" value="'+(p.qtd!=null?p.qtd:1)+'"></div></div>'+
+   '<label>Código</label><input name="codigo" value="'+esc(p.codigo)+'">'+
+   '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px"><input type="checkbox" name="controla" style="width:auto;margin:0" '+(id&&controla(p)?'checked':'')+' onchange="document.getElementById(\'boxQtd\').style.display=this.checked?\'block\':\'none\'">Controlar a quantidade desta peça</label>'+
+   '<div id="boxQtd" style="display:'+(id&&controla(p)?'block':'none')+'"><label>Quantidade</label><input name="qtd" type="number" inputmode="numeric" min="0" value="'+(p.qtd!=null&&controla(p)?p.qtd:1)+'"></div>'+
    '<div class="two"><div><label>Categoria</label><input name="categoria" list="cats" value="'+esc(p.categoria)+'"><datalist id="cats">'+cats.map(function(c){return '<option>'+c}).join('')+'</datalist></div>'+
    '<div><label>Material</label><input name="material" list="mats" value="'+esc(p.material)+'"><datalist id="mats">'+mats.map(function(c){return '<option>'+c}).join('')+'</datalist></div></div>'+
    '<div class="two"><div><label>Custo (R$)</label><input name="custo" inputmode="decimal" value="'+(p.custo!=null?p.custo:'')+'"></div>'+
@@ -192,7 +202,7 @@ function lerFoto(inp){
 }
 function salvarProd(e,id){
   e.preventDefault();var f=e.target.elements;
-  var d={nome:f.nome.value.trim(),codigo:f.codigo.value.trim(),categoria:f.categoria.value.trim(),material:f.material.value.trim(),custo:num(f.custo.value),preco:num(f.preco.value),qtd:Math.max(0,parseInt(f.qtd.value)||0),foto:fotoTmp};
+  var d={nome:f.nome.value.trim(),codigo:f.codigo.value.trim(),categoria:f.categoria.value.trim(),material:f.material.value.trim(),custo:num(f.custo.value),preco:num(f.preco.value),controla:f.controla.checked,qtd:f.controla.checked?Math.max(0,parseInt(f.qtd.value)||0):0,foto:fotoTmp};
   if(id){Object.assign(produto(id),d)}else{d.id=uid();S.produtos.push(d)}
   salvar();fechar();render();return false;
 }
@@ -210,30 +220,48 @@ VIEWS.vendas=function(){
      '<div style="text-align:right"><b>'+brl(v.total)+'</b><div>'+(pend?'<span class="tag bad">'+pend+' pend.</span>':'<span class="tag ok">pago</span>')+'</div></div></div></div>';
   }).join('');
 };
-function formVenda(){
-  var disp=S.produtos.filter(function(p){return p.qtd>0});
-  if(!disp.length){alert('Cadastre uma peça com estoque primeiro.');return}
-  modal('<h3>Nova venda</h3><form onsubmit="return salvarVenda(event)">'+
-   '<label>Peça *</label><select name="prod" onchange="vendaCalc(true)">'+disp.map(function(p){return '<option value="'+p.id+'">'+esc(p.nome)+' ('+p.qtd+' un)</option>'}).join('')+'</select>'+
+var vendaEdit=null;
+function vendaDe(id){return S.vendas.find(function(x){return x.id===id})}
+/* quantas unidades podem ser vendidas (Infinity = sem controle) */
+function disponivel(p){
+  if(!controla(p))return Infinity;
+  var v=vendaEdit&&vendaDe(vendaEdit);
+  return p.qtd+(v&&v.produtoId===p.id&&v.estq!==false?v.qtd:0);
+}
+function pecaDaVenda(id){
+  var p=produto(id);if(p)return p;
+  var v=vendaEdit&&vendaDe(vendaEdit);
+  return v&&v.produtoId===id?{id:id,nome:v.nome,custo:v.custo,preco:v.preco,qtd:0,controla:false}:null;
+}
+function formVenda(id){
+  var v=id?vendaDe(id):null;vendaEdit=v?v.id:null;
+  var disp=S.produtos.filter(function(p){return disponivel(p)>0||(v&&p.id===v.produtoId)});
+  if(v&&!produto(v.produtoId))disp.unshift(pecaDaVenda(v.produtoId));
+  if(!disp.length){alert('Cadastre uma peça primeiro (ou confira a quantidade em estoque).');return}
+  var c=v&&cliente(v.clienteId),parc=v&&(v.parcelas||[]).length;
+  var np='';for(var i=1;i<=12;i++){if(i===1&&parc!==1)continue;np+='<option value="'+i+'"'+(parc===i?' selected':'')+'>'+i+'x</option>'}
+  modal('<h3>'+(v?'Editar venda':'Nova venda')+'</h3><form onsubmit="return salvarVenda(event)">'+
+   '<label>Peça *</label><select name="prod" onchange="vendaCalc(true)">'+disp.map(function(p){return '<option value="'+p.id+'"'+(v&&p.id===v.produtoId?' selected':'')+'>'+esc(p.nome)+(controla(p)?' ('+disponivel(p)+' un)':'')+'</option>'}).join('')+'</select>'+
+   (v?'<label>Cliente (não pode ser trocado)</label><input disabled value="'+esc(c?c.nome:'Sem cliente')+'">':
    '<label>Cliente</label><select name="cli"><option value="">Sem cadastro</option>'+S.clientes.slice().sort(function(a,b){return a.nome.localeCompare(b.nome)}).map(function(c){return '<option value="'+c.id+'">'+esc(c.nome)+'</option>'}).join('')+'</select>'+
-   '<button type="button" class="btn sec sm" style="margin-bottom:10px" onclick="novoClienteRapido()">+ Novo cliente</button>'+
-   '<div class="two"><div><label>Quantidade</label><input name="qtd" type="number" inputmode="numeric" min="1" value="1" oninput="vendaCalc()"></div>'+
-   '<div><label>Preço unit. (R$)</label><input name="preco" inputmode="decimal" oninput="vendaCalc()"></div></div>'+
-   '<div class="two"><div><label>Desconto (R$)</label><input name="desc" inputmode="decimal" value="0" oninput="vendaCalc()"></div>'+
-   '<div><label>Data</label><input name="data" type="date" value="'+hoje()+'"></div></div>'+
-   '<label>Pagamento</label><select name="forma" onchange="vendaCalc()"><option>À vista · Pix</option><option>Parcelado · Pix</option></select>'+
-   '<div id="parc" style="display:none"><label>Entrada paga hoje (R$) · deixe 0 se não houver</label><input name="ent" inputmode="decimal" value="0" oninput="vendaCalc()"><div class="two"><div><label>Nº de parcelas</label><select name="np" onchange="vendaCalc()"><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option><option value="7">7x</option><option value="8">8x</option><option value="9">9x</option><option value="10">10x</option><option value="11">11x</option><option value="12">12x</option></select></div>'+
-   '<div><label>1º vencimento</label><input name="venc" type="date" value="'+addMeses(hoje(),1)+'"></div></div><div class="mut" id="parcinfo" style="margin-bottom:10px"></div></div>'+
+   '<button type="button" class="btn sec sm" style="margin-bottom:10px" onclick="novoClienteRapido()">+ Novo cliente</button>')+
+   '<div class="two"><div><label>Quantidade</label><input name="qtd" type="number" inputmode="numeric" min="1" value="'+(v?v.qtd:1)+'" oninput="vendaCalc()"></div>'+
+   '<div><label>Preço unit. (R$)</label><input name="preco" inputmode="decimal" value="'+(v?v.preco:'')+'" oninput="vendaCalc()"></div></div>'+
+   '<div class="two"><div><label>Desconto (R$)</label><input name="desc" inputmode="decimal" value="'+(v?v.desconto:0)+'" oninput="vendaCalc()"></div>'+
+   '<div><label>Data</label><input name="data" type="date" value="'+(v?v.data:hoje())+'"></div></div>'+
+   '<label>Pagamento</label><select name="forma" onchange="vendaCalc()"><option>À vista · Pix</option><option'+(parc?' selected':'')+'>Parcelado · Pix</option></select>'+
+   '<div id="parc" style="display:none"><label>Entrada paga no dia da venda (R$) · deixe 0 se não houver</label><input name="ent" inputmode="decimal" value="'+(v&&v.entrada?v.entrada:0)+'" oninput="vendaCalc()"><div class="two"><div><label>Nº de parcelas</label><select name="np" onchange="vendaCalc()">'+np+'</select></div>'+
+   '<div><label>1º vencimento</label><input name="venc" type="date" value="'+(parc?v.parcelas[0].venc:addMeses(hoje(),1))+'"></div></div><div class="mut" id="parcinfo" style="margin-bottom:10px"></div></div>'+
    '<div class="total" id="tot"></div>'+
-   '<button class="btn full">Registrar venda</button><button type="button" class="btn sec full" style="margin-top:10px" onclick="fechar()">Cancelar</button></form>');
-  vendaCalc(true);
+   '<button class="btn full">'+(v?'Salvar alterações':'Registrar venda')+'</button><button type="button" class="btn sec full" style="margin-top:10px" onclick="'+(v?'detalheVenda(\''+v.id+'\')':'fechar()')+'">Cancelar</button></form>');
+  vendaCalc(!v);
 }
 function vendaCalc(troca){
   var f=document.querySelector('#modal form').elements;
-  var p=produto(f.prod.value);
+  var p=pecaDaVenda(f.prod.value);
   if(troca&&p)f.preco.value=p.preco;
   var q=parseInt(f.qtd.value)||1;
-  if(p&&q>p.qtd){q=p.qtd;f.qtd.value=q}
+  if(p&&q>disponivel(p)){q=disponivel(p);f.qtd.value=q}
   var tot=Math.max(0,num(f.preco.value)*q-num(f.desc.value));
   document.getElementById('tot').textContent='Total: '+brl(tot);
   var fiado=f.forma.value.indexOf('Parcelado')===0;
@@ -243,45 +271,87 @@ function vendaCalc(troca){
 }
 function salvarVenda(e){
   e.preventDefault();var f=e.target.elements;
-  var p=produto(f.prod.value);if(!p)return false;
+  var ant=vendaEdit?vendaDe(vendaEdit):null;
+  var p=pecaDaVenda(f.prod.value);if(!p)return false;
   var q=Math.max(1,parseInt(f.qtd.value)||1);
-  if(q>p.qtd){alert('Quantidade maior que o estoque.');return false}
+  if(q>disponivel(p)){alert('Quantidade maior que o estoque.');return false}
   var unit=num(f.preco.value),desc=num(f.desc.value);
   var total=Math.max(0,Math.round((unit*q-desc)*100)/100);
   var forma=f.forma.value,data=f.data.value||hoje();
-  var v={id:uid(),data:data,produtoId:p.id,nome:p.nome,custo:p.custo,qtd:q,preco:unit,desconto:desc,total:total,clienteId:f.cli.value||'',forma:forma,parcelas:[]};
+  var mesma=ant&&ant.produtoId===p.id;
+  var v={id:ant?ant.id:uid(),data:data,produtoId:p.id,nome:mesma?ant.nome:p.nome,custo:mesma?ant.custo:p.custo,qtd:q,preco:unit,desconto:desc,total:total,clienteId:ant?ant.clienteId:(f.cli.value||''),forma:forma,parcelas:[],estq:mesma?ant.estq!==false&&controla(p):controla(p)};
+  if(ant&&ant.periodo)v.periodo=ant.periodo;
   if(forma.indexOf('Parcelado')===0){
     var n=Math.max(1,Math.min(12,parseInt(f.np.value)||1));
     var ent=Math.round(Math.min(Math.max(0,num(f.ent.value)),total)*100)/100;
     var resto=Math.round((total-ent)*100)/100;
     if(resto<=0){alert('A entrada cobre o valor total. Escolha o pagamento À vista.');return false}
     if(ent>0)v.entrada=ent;
-    var base=Math.floor(resto/n*100)/100,soma=0;
+    var base=Math.floor(resto/n*100)/100,soma=0,venc1=f.venc.value||addMeses(data,1);
     for(var i=0;i<n;i++){
       var val=i===n-1?Math.round((resto-soma)*100)/100:base;soma+=val;
-      v.parcelas.push({valor:val,venc:addMeses(f.venc.value||addMeses(data,1),i),pago:false,dataPag:''});
+      v.parcelas.push({valor:val,venc:addMeses(venc1,i),pago:false,dataPag:''});
     }
   }
-  p.qtd-=q;S.vendas.push(v);salvar();fechar();render();return false;
+  if(ant){
+    var velhas=ant.parcelas||[];
+    var iguais=total===ant.total&&v.parcelas.length===velhas.length&&(v.entrada||0)===(ant.entrada||0);
+    if(iguais){
+      var mudouVenc=velhas.length&&v.parcelas[0].venc!==velhas[0].venc;
+      v.parcelas=velhas.map(function(x,i){return {valor:x.valor,venc:mudouVenc?v.parcelas[i].venc:x.venc,pago:x.pago,dataPag:x.dataPag}});
+    }else if(velhas.some(function(x){return x.pago})&&!confirm('Esta venda tem parcelas já recebidas. As parcelas serão recalculadas e você terá que marcar de novo as recebidas. Continuar?'))return false;
+  }
+  /* estoque: devolve a venda antiga e baixa a nova */
+  if(ant&&ant.estq!==false){var pa=produto(ant.produtoId);if(pa&&controla(pa))pa.qtd+=ant.qtd}
+  if(v.estq&&produto(p.id))p.qtd-=q;
+  if(ant)S.vendas[S.vendas.indexOf(ant)]=v;else S.vendas.push(v);
+  vendaEdit=null;salvar();render();
+  if(ant)detalheVenda(v.id);else vendaRegistrada(v.id);
+  return false;
+}
+/* ----- Mensagem pós-venda ----- */
+var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function msgVenda(v){
+  var c=cliente(v.clienteId),nome=c?c.nome.trim().split(' ')[0]:'',ps=v.parcelas||[];
+  var t='Oiee\n\nObrigada por escolher a Bacci'+(nome?', '+nome:'')+' ✨\n\nCuidados essenciais com suas joias:\n\nEvite contato com água, perfumes, cremes e produtos químicos\nGuarde-as separadas, em local seco\nColoque a joia após maquiagem e perfume\n\nCom esses cuidados simples, sua joia permanece linda, elegante e valorizada por muito mais tempo 💛☺️\n\n';
+  t+='Valor da compra: '+brl(v.total)+' ('+(!ps.length?'à vista':v.entrada>0?'entrada + '+ps.length+'x':ps.length+'x')+')';
+  if(v.entrada>0)t+='\nEntrada: '+brl(v.entrada);
+  ps.forEach(function(p,i){var d=p.venc.split('-');t+='\n'+(i+1)+'ª '+MESES[d[1]-1]+'/'+d[0].slice(2)+': '+brl(p.valor)});
+  return t+'💛\n\nQualquer dúvida estou à disposição';
+}
+function btnMsgVenda(v){
+  var c=cliente(v.clienteId);
+  if(c&&c.whats)return '<a class="btn full" style="text-align:center;margin-bottom:10px" target="_blank" href="'+zap(c.whats,msgVenda(v))+'">Enviar mensagem no WhatsApp</a>';
+  return '<div class="mut" style="margin-bottom:10px">'+(c?'Cadastre o WhatsApp desta cliente para enviar a mensagem.':'Venda sem cliente cadastrado: não dá para enviar a mensagem.')+'</div>';
+}
+function vendaRegistrada(id){
+  var v=vendaDe(id);
+  modal('<h3>Venda registrada ✓</h3><div class="card">'+esc(v.nome)+' · <b>'+brl(v.total)+'</b><div class="mut">'+esc(formaTxt(v))+'</div></div>'+btnMsgVenda(v)+'<button class="btn sec full" onclick="fechar()">Fechar</button>');
 }
 function detalheVenda(id){
-  var v=S.vendas.find(function(x){return x.id===id});if(!v)return;
+  var v=vendaDe(id);if(!v)return;
   var c=cliente(v.clienteId);
   modal('<h3>'+esc(v.nome)+'</h3>'+
    '<div class="mut">'+fmtData(v.data)+' · '+esc(c?c.nome:'Sem cliente')+' · '+esc(formaTxt(v))+'</div>'+
    '<div class="card" style="margin-top:10px">Qtd: '+v.qtd+' × '+brl(v.preco)+(v.desconto?' − '+brl(v.desconto)+' desconto':'')+'<br><b>Total: '+brl(v.total)+'</b>'+(v.entrada>0?'<br>Entrada paga em '+fmtData(v.data)+': <b>'+brl(v.entrada)+'</b>':'')+'<br><span class="mut">Lucro: '+brl(v.total-v.custo*v.qtd)+'</span></div>'+
-   ((v.parcelas||[]).length?'<h2>Parcelas</h2>'+v.parcelas.map(function(p,i){return '<div class="card row"><div class="grow">'+(i+1)+'/'+v.parcelas.length+' · '+fmtData(p.venc)+'<br><b>'+brl(p.valor)+'</b></div>'+(p.pago?'<span class="tag ok">pago '+fmtData(p.dataPag)+'</span>':'<button class="btn sm" onclick="receber(\''+v.id+'\','+i+',true)">Receber</button>')+'</div>'}).join(''):'')+
-   '<button class="btn red full" style="margin-top:6px" onclick="excluirVenda(\''+v.id+'\')">Excluir venda (devolve ao estoque)</button>'+
+   ((v.parcelas||[]).length?'<h2>Parcelas</h2>'+v.parcelas.map(function(p,i){return '<div class="card row"><div class="grow">'+(i+1)+'/'+v.parcelas.length+' · '+fmtData(p.venc)+'<br><b>'+brl(p.valor)+'</b></div>'+(p.pago?'<span class="tag ok">pago '+fmtData(p.dataPag)+'</span><button class="btn sec sm" onclick="desfazer(\''+v.id+'\','+i+')">Desfazer</button>':'<button class="btn sm" onclick="receber(\''+v.id+'\','+i+',true)">Receber</button>')+'</div>'}).join(''):'')+
+   btnMsgVenda(v)+
+   '<button class="btn sec full" onclick="formVenda(\''+v.id+'\')">✏️ Editar venda</button>'+
+   '<button class="btn red full" style="margin-top:10px" onclick="excluirVenda(\''+v.id+'\')">Excluir venda</button>'+
    '<button class="btn sec full" style="margin-top:10px" onclick="fechar()">Fechar</button>');
 }
+function desfazer(vid,i){
+  var v=vendaDe(vid);if(!v||!confirm('Voltar esta parcela para pendente?'))return;
+  v.parcelas[i].pago=false;v.parcelas[i].dataPag='';salvar();render();detalheVenda(vid);
+}
 function excluirVenda(id){
-  if(!confirm('Excluir esta venda? A peça volta ao estoque.'))return;
-  var v=S.vendas.find(function(x){return x.id===id});
-  var p=v&&produto(v.produtoId);if(p)p.qtd+=v.qtd;
+  if(!confirm('Excluir esta venda?'))return;
+  var v=vendaDe(id);
+  var p=v&&v.estq!==false&&produto(v.produtoId);if(p&&controla(p))p.qtd+=v.qtd;
   S.vendas=S.vendas.filter(function(x){return x.id!==id});salvar();fechar();render();
 }
 function receber(vid,i,reabrir){
-  var v=S.vendas.find(function(x){return x.id===vid});if(!v)return;
+  var v=vendaDe(vid);if(!v)return;
   v.parcelas[i].pago=true;v.parcelas[i].dataPag=hoje();salvar();
   if(reabrir){detalheVenda(vid)}
   render();
@@ -371,7 +441,7 @@ function exportarCSV(tipo){
     });
   }else{
     linhas=[['Código','Peça','Categoria','Material','Quantidade','Custo','Preço']];
-    S.produtos.forEach(function(p){linhas.push([p.codigo,p.nome,p.categoria,p.material,p.qtd,p.custo.toFixed(2).replace('.',','),p.preco.toFixed(2).replace('.',',')])});
+    S.produtos.forEach(function(p){linhas.push([p.codigo,p.nome,p.categoria,p.material,controla(p)?p.qtd:'sem controle',p.custo.toFixed(2).replace('.',','),p.preco.toFixed(2).replace('.',',')])});
   }
   baixar(tipo+'-joias-'+hoje()+'.csv','\ufeff'+linhas.map(function(l){return l.map(csvCel).join(';')}).join('\r\n'),'text/csv;charset=utf-8');
 }
@@ -545,8 +615,8 @@ function cardCobranca(x){
 VIEWS.fiado=function(){
   var l=parcelasPendentes(),hj=hoje(),tot=0,atr=0,totAtr=0;
   l.forEach(function(x){tot+=x.p.valor;if(x.p.venc<hj){atr++;totAtr+=x.p.valor}});
-  if(!l.length)return '<div class="empty">🎉 Nenhuma parcela a receber.</div>';
-  return '<div class="grid"><div class="kpi"><small>Total a receber</small><b>'+brl(tot)+'</b></div>'+
+  if(!l.length)return comissaoHtml()+'<div class="empty">🎉 Nenhuma parcela a receber.</div>';
+  return comissaoHtml()+'<div class="grid"><div class="kpi"><small>Total a receber</small><b>'+brl(tot)+'</b></div>'+
    '<div class="kpi"><small>Vencidas</small><b class="'+(atr?'bad':'')+'">'+brl(totAtr)+'</b>'+(atr?'<small class="bad">'+atr+' parcela(s)</small>':'')+'</div></div>'+
    '<h2>Parcelas a receber</h2>'+l.map(cardCobranca).join('');
 };
@@ -559,6 +629,69 @@ function avisosHtml(){
    '<div class="mut" style="margin:4px 0 8px">'+(atr?atr+' vencida(s) · ':'')+(l.length-atr)+' vencendo hoje</div>'+
    l.slice(0,3).map(function(x){var c=cliente(x.v.clienteId);return '<div class="row" style="justify-content:space-between;padding:4px 0"><span>'+esc(c?c.nome:'Sem cliente')+' · '+fmtData(x.p.venc)+'</span><b>'+brl(x.p.valor)+'</b></div>'}).join('')+
    '<button class="btn full" style="margin-top:8px" onclick="go(\'fiado\')">Ver e cobrar'+(l.length>3?' ('+l.length+')':'')+'</button></div>';
+}
+/* ---------- Comissão por período ---------- */
+function vendasPeriodo(fim){
+  var ini=comis().inicio;
+  return S.vendas.filter(function(v){return !v.periodo&&v.data>=ini&&(!fim||v.data<=fim)});
+}
+function calcComissao(lista){
+  var fx=comis().faixas,total=Math.round(lista.reduce(function(t,v){return t+v.total},0)*100)/100,i=0;
+  while(i<fx.length-1&&total>fx[i].ate)i++;
+  return {total:total,pct:fx[i].pct,valor:Math.round(total*fx[i].pct)/100,qtd:lista.length,prox:fx[i+1],limite:fx[i].ate};
+}
+function comissaoHtml(){
+  var c=comis(),h='<h2 style="margin-top:0">Minha comissão</h2><div class="card">';
+  if(!c.inicio)h+='<div class="mut" style="margin-bottom:10px">Nenhum período em andamento.</div><button class="btn full" onclick="formPeriodo()">Iniciar período</button>';
+  else{
+    var r=calcComissao(vendasPeriodo());
+    h+='<div class="mut">Período desde '+fmtData(c.inicio)+' · '+r.qtd+' venda(s)</div>'+
+     '<div style="margin:8px 0">Total vendido: <b>'+brl(r.total)+'</b><br>Faixa atual: <b>'+r.pct+'%</b><br>Comissão até agora: <b class="ok" style="font-size:20px">'+brl(r.valor)+'</b></div>'+
+     '<div class="mut" style="margin-bottom:10px">'+(r.prox?'Para chegar a '+r.prox.pct+'%, faltam mais de '+brl(r.limite-r.total)+'.':'Você já está na faixa mais alta.')+'</div>'+
+     '<button class="btn full" onclick="formEncerrar()">Encerrar período</button>'+
+     '<button class="btn sec sm full" style="margin-top:8px" onclick="formPeriodo()">Alterar data de início</button>';
+  }
+  h+='<div class="two" style="margin-top:8px"><button class="btn sec sm" onclick="verHistorico()">Histórico</button><button class="btn sec sm" onclick="formFaixas()">Faixas</button></div></div>';
+  return h;
+}
+function formPeriodo(){
+  modal('<h3>'+(comis().inicio?'Data de início':'Iniciar período')+'</h3><form onsubmit="return salvarPeriodo(event)"><label>Somar as vendas a partir de</label><input name="ini" type="date" required value="'+(comis().inicio||hoje())+'"><button class="btn full">Salvar</button><button type="button" class="btn sec full" style="margin-top:10px" onclick="fechar()">Cancelar</button></form>');
+}
+function salvarPeriodo(e){e.preventDefault();comis().inicio=e.target.elements.ini.value;salvar();fechar();render();return false}
+function formEncerrar(){
+  modal('<h3>Encerrar período</h3><form onsubmit="return encerrar(event)"><label>Data final (prestação de contas)</label><input name="fim" type="date" required min="'+comis().inicio+'" value="'+(hoje()<comis().inicio?comis().inicio:hoje())+'" onchange="previa(this.value)"><div class="card" id="previa"></div><button class="btn full">Encerrar e guardar</button><button type="button" class="btn sec full" style="margin-top:10px" onclick="fechar()">Cancelar</button></form>');
+  previa(document.querySelector('#modal input[name=fim]').value);
+}
+function previa(fim){
+  var r=calcComissao(vendasPeriodo(fim));
+  document.getElementById('previa').innerHTML=fmtData(comis().inicio)+' a '+fmtData(fim)+' · '+r.qtd+' venda(s)<br>Total vendido: <b>'+brl(r.total)+'</b><br>Comissão ('+r.pct+'%): <b>'+brl(r.valor)+'</b>';
+}
+function encerrar(e){
+  e.preventDefault();var fim=e.target.elements.fim.value,c=comis();
+  if(!confirm('Encerrar o período? O resultado fica guardado no histórico.'))return false;
+  var l=vendasPeriodo(fim),r=calcComissao(l),id=uid();
+  l.forEach(function(v){v.periodo=id});
+  c.historico.push({id:id,inicio:c.inicio,fim:fim,total:r.total,pct:r.pct,comissao:r.valor,qtd:r.qtd});
+  c.inicio='';salvar();render();verHistorico();return false;
+}
+function verHistorico(){
+  var h=comis().historico.slice().reverse();
+  modal('<h3>Períodos encerrados</h3>'+(h.length?h.map(function(x){return '<div class="card"><b>'+fmtData(x.inicio)+' a '+fmtData(x.fim)+'</b><div class="mut">'+x.qtd+' venda(s)</div>Total vendido: <b>'+brl(x.total)+'</b><br>Comissão ('+x.pct+'%): <b class="ok">'+brl(x.comissao)+'</b></div>'}).join(''):'<div class="empty">Nenhum período encerrado ainda.</div>')+'<button class="btn sec full" onclick="fechar()">Fechar</button>');
+}
+function formFaixas(){
+  var fx=comis().faixas;
+  modal('<h3>Faixas de comissão</h3><form onsubmit="return salvarFaixas(event)">'+fx.map(function(x,i){return '<div class="two"><div><label>'+(x.ate==null?'Acima de':'Vendas até (R$)')+'</label>'+(x.ate==null?'<input disabled value="'+brl(fx[i-1].ate)+'">':'<input name="ate'+i+'" inputmode="decimal" required value="'+x.ate+'">')+'</div><div><label>Comissão (%)</label><input name="pct'+i+'" inputmode="decimal" required value="'+x.pct+'"></div></div>'}).join('')+'<button class="btn full">Salvar</button><button type="button" class="btn sec full" style="margin-top:10px" onclick="fechar()">Cancelar</button></form>');
+}
+function salvarFaixas(e){
+  e.preventDefault();var f=e.target.elements,ant=0,ok=true;
+  var novas=comis().faixas.map(function(x,i){
+    var ate=x.ate==null?null:num(f['ate'+i].value),pct=num(f['pct'+i].value);
+    if(ate!=null){if(ate<=ant)ok=false;ant=ate}
+    if(pct<0||pct>100)ok=false;
+    return {ate:ate,pct:pct};
+  });
+  if(!ok){alert('Confira: os valores precisam ser crescentes e as comissões entre 0 e 100.');return false}
+  comis().faixas=novas;salvar();fechar();render();return false;
 }
 /* ---------- Aniversários ---------- */
 function msgNiver(c){
